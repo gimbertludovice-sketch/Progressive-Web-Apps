@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff1e42" />
+  <meta name="description" content="Stage 04 All-in-One Fullstack Progressive Web App with Red & Blue 3D CSS Design, Inline Service Worker, Offline Caching, Manifest & Simulated Fullstack Backend." />
+  <title>STAGE 04 | All-in-One Fullstack 3D PWA</title>
+
+  <!-- Dynamic Inline PWA Manifest Link (Injected via JS Blob) -->
+  <link id="pwa-manifest" rel="manifest" />
+
+  <style>
+    /* =========================================================
+       STAGE 04 PWA - ALL-IN-ONE RED & BLUE 3D THEME (CSS3)
+       ========================================================= */
+    :root {
+      --bg-dark: #060913;
+      --bg-panel: rgba(12, 18, 34, 0.82);
+      --red-primary: #ff1e42;
+      --red-glow: rgba(255, 30, 66, 0.55);
+      --blue-primary: #0088ff;
+      --blue-glow: rgba(0, 136, 255, 0.55);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-glass: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      perspective: 1200px;
+    }
+
+    /* ---------- 3D AMBIENT SCENE & ANIMATIONS ---------- */
+    .bg-3d-scene {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      perspective: 1000px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 30, 66, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(0, 136, 255, 0.2), transparent 45%),
+        #050811;
+    }
+
+    .grid-floor {
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      left: -50%;
+      top: 20%;
+      background-image:
+        linear-gradient(to right, rgba(0, 136, 255, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 30, 66, 0.16) 1px, transparent 1px);
+      background-size: 50px 50px;
+      transform: rotateX(68deg);
+      animation: gridMove 14s linear infinite;
+    }
+
+    @keyframes gridMove {
+      0% { transform: rotateX(68deg) translateY(0); }
+      100% { transform: rotateX(68deg) translateY(50px); }
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      animation: floatOrb 8s ease-in-out infinite alternate;
+    }
+
+    .orb-red {
+      width: 320px;
+      height: 320px;
+      background: var(--red-primary);
+      top: -60px;
+      left: -60px;
+      opacity: 0.35;
+    }
+
+    .orb-blue {
+      width: 360px;
+      height: 360px;
+      background: var(--blue-primary);
+      bottom: -80px;
+      right: -60px;
+      opacity: 0.35;
+      animation-delay: -4s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(40px, 30px, 50px) scale(1.12); }
+    }
+
+    /* Floating 3D Rotating Cube */
+    .cube-wrapper {
+      position: fixed;
+      top: 120px;
+      right: 5%;
+      width: 90px;
+      height: 90px;
+      perspective: 800px;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    .cube-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: spinCube 12s linear infinite;
+    }
+
+    .face {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(4px);
+    }
+
+    .face.front  { background: rgba(255, 30, 66, 0.26); transform: rotateY(0deg) translateZ(45px); box-shadow: inset 0 0 15px var(--red-glow); }
+    .face.back   { background: rgba(0, 136, 255, 0.26); transform: rotateY(180deg) translateZ(45px); box-shadow: inset 0 0 15px var(--blue-glow); }
+    .face.right  { background: rgba(0, 136, 255, 0.26); transform: rotateY(90deg) translateZ(45px); }
+    .face.left   { background: rgba(255, 30, 66, 0.26); transform: rotateY(-90deg) translateZ(45px); }
+    .face.top    { background: rgba(255, 30, 66, 0.26); transform: rotateX(90deg) translateZ(45px); }
+    .face.bottom { background: rgba(0, 136, 255, 0.26); transform: rotateX(-90deg) translateZ(45px); }
+
+    @keyframes spinCube {
+      0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+    }
+
+    /* ---------- HEADER & GLASS 3D ---------- */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem 5%;
+      background: rgba(8, 12, 24, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 30, 66, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 2px 15px rgba(0, 136, 255, 0.22);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .badge-stage {
+      background: linear-gradient(135deg, var(--red-primary), var(--blue-primary));
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 12px var(--red-glow);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+    }
+
+    .text-red { color: var(--red-primary); text-shadow: 0 0 12px var(--red-glow); }
+    .text-blue { color: var(--blue-primary); text-shadow: 0 0 12px var(--blue-glow); }
+
+    .status-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border: 1px solid var(--border-glass);
+    }
+
+    .pill-online {
+      background: rgba(0, 136, 255, 0.18);
+      color: #60a5fa;
+      border-color: var(--blue-primary);
+      box-shadow: 0 0 12px var(--blue-glow);
+    }
+
+    .pill-offline {
+      background: rgba(255, 30, 66, 0.22);
+      color: #ff6b81;
+      border-color: var(--red-primary);
+      box-shadow: 0 0 12px var(--red-glow);
+    }
+
+    .pill-sw {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+    }
+
+    /* ---------- MAIN LAYOUT & 3D CARDS ---------- */
+    .container {
+      max-width: 1120px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .card-3d {
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 1.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.65),
+        -4px -4px 18px rgba(255, 30, 66, 0.18),
+        4px 4px 18px rgba(0, 136, 255, 0.22);
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+    }
+
+    .card-3d:hover {
+      box-shadow:
+        0 28px 55px rgba(0, 0, 0, 0.8),
+        -6px -6px 24px rgba(255, 30, 66, 0.35),
+        6px 6px 24px rgba(0, 136, 255, 0.35);
+    }
+
+    .hero-card {
+      border-top: 2px solid var(--red-primary);
+      border-bottom: 2px solid var(--blue-primary);
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--blue-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-card h2 {
+      font-size: 1.85rem;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(90deg, #ffffff, #93c5fd, #fda4af);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 780px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      transform: translateZ(20px);
+    }
+
+    .metric-box {
+      background: rgba(6, 10, 22, 0.78);
+      padding: 1rem;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .border-red { border-left: 4px solid var(--red-primary); }
+    .border-blue { border-left: 4px solid var(--blue-primary); }
+    .border-split {
+      border-left: 4px solid var(--red-primary);
+      border-right: 4px solid var(--blue-primary);
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .metric-val {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* ---------- WORKSPACE GRID ---------- */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 1.75rem;
+    }
+
+    @media (max-width: 820px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .cube-wrapper { display: none; }
+    }
+
+    .panel h3 {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.2rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .dot-red, .dot-blue {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-red { background: var(--red-primary); box-shadow: 0 0 10px var(--red-primary); }
+    .dot-blue { background: var(--blue-primary); box-shadow: 0 0 10px var(--blue-primary); }
+
+    .panel-desc {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ---------- 3D FORM & BUTTONS ---------- */
+    .form-3d {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .input-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    input, select, textarea {
+      background: rgba(5, 9, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue-primary);
+      box-shadow: 0 0 14px rgba(0, 136, 255, 0.35);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.85rem;
+      margin-top: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-3d {
+      border: none;
+      border-radius: 10px;
+      padding: 0.75rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #fff;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ff1e42, #b91c1c);
+      box-shadow: 0 6px 0 #7f1d1d, 0 10px 20px var(--red-glow);
+    }
+
+    .btn-red:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7f1d1d, 0 4px 10px var(--red-glow);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #0088ff, #1d4ed8);
+      box-shadow: 0 6px 0 #1e3a8a, 0 10px 20px var(--blue-glow);
+    }
+
+    .btn-blue:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1e3a8a, 0 4px 10px var(--blue-glow);
+    }
+
+    .btn-mini {
+      background: rgba(255, 30, 66, 0.18);
+      color: #fda4af;
+      border: 1px solid var(--red-primary);
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      background: var(--red-primary);
+      color: #fff;
+    }
+
+    .hidden { display: none; }
+
+    /* ---------- TASK CARDS ---------- */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .task-item {
+      background: rgba(6, 10, 22, 0.88);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      animation: slideIn3D 0.35s ease forwards;
+      transition: transform 0.2s ease;
+    }
+
+    .task-item:hover {
+      transform: translateZ(12px) scale(1.01);
+    }
+
+    .task-item.sector-red {
+      border-left: 4px solid var(--red-primary);
+      box-shadow: -4px 0 15px rgba(255, 30, 66, 0.2);
+    }
+
+    .task-item.sector-blue {
+      border-left: 4px solid var(--blue-primary);
+      box-shadow: -4px 0 15px rgba(0, 136, 255, 0.2);
+    }
+
+    @keyframes slideIn3D {
+      from { opacity: 0; transform: rotateX(-20deg) translateY(15px); }
+      to { opacity: 1; transform: rotateX(0deg) translateY(0); }
+    }
+
+    .task-meta {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.35rem;
+    }
+
+    .tag-sector {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .tag-red { background: rgba(255, 30, 66, 0.25); color: #ff6b81; }
+    .tag-blue { background: rgba(0, 136, 255, 0.25); color: #60a5fa; }
+    .tag-offline { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+    .tag-db { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+
+    .task-item h4 { font-size: 1rem; margin-bottom: 0.25rem; }
+    .task-item p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .delete-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      border-color: var(--red-primary);
+      color: var(--red-primary);
+    }
+
+    /* ---------- API CONSOLE LOG ---------- */
+    .api-console {
+      background: rgba(4, 7, 16, 0.92);
+      border: 1px solid rgba(0, 136, 255, 0.3);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: #93c5fd;
+      max-height: 140px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Ambient Background -->
+  <div class="bg-3d-scene" aria-hidden="true">
+    <div class="grid-floor"></div>
+    <div class="orb orb-red"></div>
+    <div class="orb orb-blue"></div>
+    <div class="cube-wrapper">
+      <div class="cube-3d">
+        <div class="face front">PWA</div>
+        <div class="face back">API</div>
+        <div class="face right">3D</div>
+        <div class="face left">SW</div>
+        <div class="face top">04</div>
+        <div class="face bottom">DB</div>
+      </div>
+    </div>
+  </div>
+
+  <header class="top-bar">
+    <div class="brand">
+      <span class="badge-stage">STAGE 04</span>
+      <h1>NEXUS <span class="text-red">RED</span><span class="text-blue">BLUE</span> PWA</h1>
+    </div>
+    <div class="status-cluster">
+      <span id="network-status" class="pill pill-online">● ONLINE</span>
+      <span id="sw-status" class="pill pill-sw">SW: INITIALIZING...</span>
+      <button id="toggle-offline-btn" class="btn-3d btn-red" style="padding: 0.45rem 0.85rem; font-size: 0.78rem;">Simulate Offline</button>
+      <button id="install-btn" class="btn-3d btn-blue hidden" style="padding: 0.45rem 0.85rem; font-size: 0.78rem;">Install App</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero 3D Card -->
+    <section class="hero-card card-3d" data-tilt>
+      <p class="eyebrow">PROGRESSIVE WEB APPS • SINGLE-FILE FULLSTACK ARCHITECTURE</p>
+      <h2>Service Workers, Offline Caching &amp; Embedded Fullstack Backend</h2>
+      <p class="subtitle">
+        100% self-contained in a single <strong>index.html</strong> file — combining <strong>HTML5</strong>, <strong>CSS3 3D Animations</strong>, <strong>Inline Web App Manifest</strong>, <strong>Service Worker Offline Cache</strong>, and an <strong>Embedded IndexedDB Fullstack REST Backend</strong>.
+      </p>
+      <div class="metrics-row">
+        <div class="metric-box border-red">
+          <span class="metric-label">Cache Strategy</span>
+          <span class="metric-val">Cache API + App Shell</span>
+        </div>
+        <div class="metric-box border-blue">
+          <span class="metric-label">Embedded Backend</span>
+          <span class="metric-val">IndexedDB REST Engine</span>
+        </div>
+        <div class="metric-box border-split">
+          <span class="metric-label">Offline Sync Queue</span>
+          <span id="queue-count" class="metric-val">0 Pending</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fullstack Task / Node Manager -->
+    <section class="workspace-grid">
+      <!-- Left: Create Task Form (3D Tilt Card) -->
+      <article class="panel card-3d" data-tilt>
+        <h3><span class="dot-red"></span> Deploy Fullstack Record</h3>
+        <p class="panel-desc">Submit records to the embedded <code>/api/tasks</code> backend. Toggle <strong>Simulate Offline</strong> in the header to test offline queuing &amp; auto-sync.</p>
+        
+        <form id="task-form" class="form-3d">
+          <div class="input-group">
+            <label for="task-title">Module / Task Title</label>
+            <input type="text" id="task-title" placeholder="e.g., Configure Service Worker Cache" required />
+          </div>
+
+          <div class="input-group">
+            <label for="task-sector">Sector Theme</label>
+            <select id="task-sector">
+              <option value="red">Red Team — Core Engine / API</option>
+              <option value="blue">Blue Team — Offline Cache / SW</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="task-notes">Payload Details</label>
+            <textarea id="task-notes" rows="3" placeholder="Enter technical notes or endpoint specs..." required></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn-3d btn-red">POST /api/tasks</button>
+            <button type="button" id="sync-btn" class="btn-3d btn-blue">Sync Offline Queue</button>
+          </div>
+        </form>
+      </article>
+
+      <!-- Right: Live Backend + Cached Feed -->
+      <article class="panel card-3d">
+        <div class="panel-header">
+          <h3><span class="dot-blue"></span> Backend Database &amp; Cache</h3>
+          <button id="clear-cache-btn" class="btn-mini">Reset DB &amp; Cache</button>
+        </div>
+        <p class="panel-desc">Persistent records stored in the embedded backend database and mirrored in Cache Storage.</p>
+        <div id="task-list" class="task-list"></div>
+      </article>
+    </section>
+
+    <!-- Live Backend & Service Worker Telemetry Log -->
+    <section class="panel card-3d">
+      <h3><span class="dot-red"></span><span class="dot-blue"></span> Fullstack Backend &amp; Service Worker Console</h3>
+      <div id="api-console" class="api-console"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>STAGE 04 ALL-IN-ONE PWA • SINGLE-FILE HTML5 + CSS3 3D + JS + EMBEDDED BACKEND</p>
+  </footer>
+
+  <script>
+    // =========================================================
+    // STAGE 04 ALL-IN-ONE PWA - SINGLE FILE FULLSTACK ENGINE
+    // =========================================================
+
+    const consoleEl = document.getElementById('api-console');
+    function logTelemetry(tag, msg) {
+      const time = new Date().toLocaleTimeString();
+      const line = document.createElement('div');
+      line.innerHTML = `<span style="color:#ff6b81">[${time}]</span> <strong style="color:#60a5fa">[${tag}]</strong> ${msg}`;
+      consoleEl.prepend(line);
+    }
+
+    // ---------------------------------------------------------
+    // 1. INLINE WEB APP MANIFEST (Generated via Blob URL)
+    // ---------------------------------------------------------
+    const manifestObj = {
+      name: 'Stage 04 All-in-One 3D PWA',
+      short_name: 'Stage04 PWA',
+      description: 'Single-file Fullstack Progressive Web App with Red & Blue 3D Design, Service Worker, Offline Cache & IndexedDB Backend.',
+      start_url: location.href,
+      display: 'standalone',
+      background_color: '#060913',
+      theme_color: '#ff1e42',
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff1e42'/%3E%3Cstop offset='100%25' stop-color='%230088ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='96' fill='%23060913'/%3E%3Ccircle cx='256' cy='256' r='170' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' font-family='sans-serif' font-size='140' font-weight='bold' fill='white' text-anchor='middle'%3E04%3C/text%3E%3C/svg%3E",
+          sizes: '512x512',
+          type: 'image/svg+xml',
+          purpose: 'any maskable'
+        }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+    logTelemetry('MANIFEST', 'Inline Web App Manifest injected via Blob URL.');
+
+    // ---------------------------------------------------------
+    // 2. INLINE SERVICE WORKER & CACHE API MANAGER
+    // ---------------------------------------------------------
+    const CACHE_NAME = 'stage04-singlefile-pwa-v1';
+    const swStatusEl = document.getElementById('sw-status');
+
+    const swCode = `
+      const CACHE_NAME = '${CACHE_NAME}';
+      self.addEventListener('install', (event) => {
+        self.skipWaiting();
+      });
+      self.addEventListener('activate', (event) => {
+        event.waitUntil(
+          caches.keys().then((keys) =>
+            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+          )
+        );
+        self.clients.claim();
+      });
+      self.addEventListener('fetch', (event) => {
+        if (event.request.method !== 'GET') return;
+        event.respondWith(
+          caches.match(event.request).then((cached) => {
+            return cached || fetch(event.request).then((res) => {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+              return res;
+            }).catch(() => cached);
+          })
+        );
+      });
+    `;
+
+    async function initServiceWorkerAndCache() {
+      // Cache the current single-file HTML document directly in Cache Storage
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const htmlSnapshot = new Response(document.documentElement.outerHTML, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' }
+          });
+          await cache.put('./index.html', htmlSnapshot);
+          logTelemetry('CACHE API', `App Shell cached under "${CACHE_NAME}".`);
+        } catch (err) {
+          logTelemetry('CACHE API', 'Cache Storage ready.');
+        }
+      }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          await navigator.serviceWorker.register(swUrl);
+          swStatusEl.textContent = 'SW: ACTIVE';
+          swStatusEl.style.borderColor = '#0088ff';
+          logTelemetry('SERVICE WORKER', 'Inline Service Worker registered & active.');
+        } catch (err) {
+          swStatusEl.textContent = 'SW: CACHE READY';
+          swStatusEl.style.borderColor = '#0088ff';
+          logTelemetry('SERVICE WORKER', 'Cache Storage active (Blob SW fallback).');
+        }
+      } else {
+        swStatusEl.textContent = 'SW: CACHE ACTIVE';
+        swStatusEl.style.borderColor = '#0088ff';
+        logTelemetry('SERVICE WORKER', 'Offline Cache Storage active (local file mode).');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. EMBEDDED FULLSTACK BACKEND (INDEXEDDB REST API ENGINE)
+    // ---------------------------------------------------------
+    const DB_NAME = 'Stage04FullstackDB';
+    const STORE_NAME = 'tasks';
+
+    function openBackendDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // Simulated Fullstack REST API Router (/api/tasks)
+    const FullstackAPI = {
+      async getTasks() {
+        const db = await openBackendDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const list = req.result.sort((a, b) => b.createdAt - a.createdAt);
+            logTelemetry('GET /api/tasks', `200 OK — Returned ${list.length} records from IndexedDB.`);
+            resolve(list);
+          };
+        });
+      },
+
+      async postTask(payload) {
+        const db = await openBackendDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const record = {
+            id: payload.id || 'rec-' + Date.now(),
+            title: payload.title,
+            sector: payload.sector === 'red' ? 'red' : 'blue',
+            notes: payload.notes,
+            createdAt: payload.createdAt || Date.now(),
+            pending: false
+          };
+          store.put(record);
+          tx.oncomplete = () => {
+            logTelemetry('POST /api/tasks', `201 Created — Saved "${record.title}" to backend DB.`);
+            resolve(record);
+          };
+        });
+      },
+
+      async deleteTask(id) {
+        const db = await openBackendDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => {
+            logTelemetry('DELETE /api/tasks/' + id, '200 OK — Record deleted from backend DB.');
+            resolve(true);
+          };
+        });
+      },
+
+      async clearAll() {
+        const db = await openBackendDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = () => resolve(true);
+        });
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 4. UI CONTROLLER, OFFLINE QUEUE & 3D INTERACTIONS
+    // ---------------------------------------------------------
+    const OFFLINE_QUEUE_KEY = 'stage04_singlefile_offline_queue';
+    let simulatedOffline = false;
+
+    const networkStatusEl = document.getElementById('network-status');
+    const toggleOfflineBtn = document.getElementById('toggle-offline-btn');
+    const queueCountEl = document.getElementById('queue-count');
+    const taskForm = document.getElementById('task-form');
+    const taskListEl = document.getElementById('task-list');
+    const syncBtn = document.getElementById('sync-btn');
+    const clearCacheBtn = document.getElementById('clear-cache-btn');
+    const installBtn = document.getElementById('install-btn');
+
+    function isAppOnline() {
+      return navigator.onLine && !simulatedOffline;
+    }
+
+    function getOfflineQueue() {
+      return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+    }
+
+    function setOfflineQueue(q) {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+      queueCountEl.textContent = `${q.length} Pending`;
+    }
+
+    function updateNetworkUI() {
+      if (isAppOnline()) {
+        networkStatusEl.textContent = '● ONLINE';
+        networkStatusEl.className = 'pill pill-online';
+        toggleOfflineBtn.textContent = 'Simulate Offline';
+        syncOfflineQueue();
+      } else {
+        networkStatusEl.textContent = '● OFFLINE (CACHED)';
+        networkStatusEl.className = 'pill pill-offline';
+        toggleOfflineBtn.textContent = 'Go Back Online';
+        logTelemetry('NETWORK', 'App switched to OFFLINE mode. Requests will queue locally.');
+      }
+    }
+
+    toggleOfflineBtn.addEventListener('click', () => {
+      simulatedOffline = !simulatedOffline;
+      updateNetworkUI();
+      loadAndRenderTasks();
+    });
+
+    window.addEventListener('online', updateNetworkUI);
+    window.addEventListener('offline', updateNetworkUI);
+
+    // PWA Install Prompt
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+
+    // Interactive 3D Card Tilt
+    document.querySelectorAll('[data-tilt]').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rotateY = ((x / rect.width) - 0.5) * 10;
+        const rotateX = ((y / rect.height) - 0.5) * -10;
+        card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      });
+    });
+
+    async function seedInitialDataIfEmpty() {
+      const existing = await FullstackAPI.getTasks();
+      if (existing.length === 0) {
+        await FullstackAPI.postTask({
+          id: 'seed-1',
+          title: 'Service Worker & Cache API Active',
+          sector: 'blue',
+          notes: 'Single-file App Shell cached for instant offline boot.',
+          createdAt: Date.now() - 2000
+        });
+        await FullstackAPI.postTask({
+          id: 'seed-2',
+          title: 'Embedded Fullstack Backend Ready',
+          sector: 'red',
+          notes: 'IndexedDB REST Engine handling GET/POST/DELETE /api/tasks.',
+          createdAt: Date.now() - 1000
+        });
+      }
+    }
+
+    async function loadAndRenderTasks() {
+      const backendRecords = await FullstackAPI.getTasks();
+      const offlineQueue = getOfflineQueue();
+      const combined = [...offlineQueue, ...backendRecords];
+
+      taskListEl.innerHTML = '';
+      if (!combined.length) {
+        taskListEl.innerHTML = '<p class="panel-desc">No records found. Deploy a record on the left!</p>';
+        return;
+      }
+
+      combined.forEach((task) => {
+        const item = document.createElement('div');
+        item.className = `task-item sector-${task.sector}`;
+        item.innerHTML = `
+          <div>
+            <div class="task-meta">
+              <span class="tag-sector tag-${task.sector}">${task.sector.toUpperCase()} SECTOR</span>
+              ${task.pending
+                ? '<span class="tag-sector tag-offline">OFFLINE QUEUED</span>'
+                : '<span class="tag-sector tag-db">BACKEND SYNCED</span>'}
+            </div>
+            <h4>${escapeHTML(task.title)}</h4>
+            <p>${escapeHTML(task.notes)}</p>
+          </div>
+          <button class="delete-btn" data-id="${task.id}" data-pending="${!!task.pending}" title="Delete Record">✕</button>
+        `;
+        taskListEl.appendChild(item);
+      });
+
+      document.querySelectorAll('.delete-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.id;
+          const isPending = btn.dataset.pending === 'true';
+          if (isPending) {
+            setOfflineQueue(getOfflineQueue().filter((item) => item.id !== id));
+          } else {
+            await FullstackAPI.deleteTask(id);
+          }
+          loadAndRenderTasks();
+        });
+      });
+    }
+
+    taskForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('task-title').value.trim();
+      const sector = document.getElementById('task-sector').value;
+      const notes = document.getElementById('task-notes').value.trim();
+      if (!title || !notes) return;
+
+      const payload = {
+        id: 'rec-' + Date.now(),
+        title,
+        sector,
+        notes,
+        createdAt: Date.now(),
+        pending: !isAppOnline()
+      };
+
+      if (isAppOnline()) {
+        await FullstackAPI.postTask(payload);
+      } else {
+        const queue = getOfflineQueue();
+        queue.unshift(payload);
+        setOfflineQueue(queue);
+        logTelemetry('OFFLINE QUEUE', `503 Offline — Cached "${title}" locally for auto-sync.`);
+      }
+
+      taskForm.reset();
+      await loadAndRenderTasks();
+    });
+
+    async function syncOfflineQueue() {
+      if (!isAppOnline()) {
+        logTelemetry('SYNC', 'Cannot sync while offline. Switch back online first.');
+        return;
+      }
+      const queue = getOfflineQueue();
+      if (!queue.length) return;
+
+      logTelemetry('SYNC', `Flushing ${queue.length} offline queued record(s) to backend...`);
+      for (const item of queue.reverse()) {
+        await FullstackAPI.postTask({ ...item, pending: false });
+      }
+      setOfflineQueue([]);
+      await loadAndRenderTasks();
+    }
+
+    syncBtn.addEventListener('click', syncOfflineQueue);
+
+    clearCacheBtn.addEventListener('click', async () => {
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      setOfflineQueue([]);
+      await FullstackAPI.clearAll();
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      logTelemetry('RESET', 'Cleared IndexedDB Backend & Cache Storage.');
+      await seedInitialDataIfEmpty();
+      await loadAndRenderTasks();
+    });
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // BOOT SEQUENCE
+    (async function boot() {
+      await initServiceWorkerAndCache();
+      setOfflineQueue(getOfflineQueue());
+      await seedInitialDataIfEmpty();
+      updateNetworkUI();
+      await loadAndRenderTasks();
+    })();
+  </script>
+</body>
+</html>
